@@ -959,11 +959,11 @@
       Sound.play('click');
     },
     examValidate: function () { if (S.mode === 'exam' && S.sel !== null) examNext(S.sel); },
-    examQuit: function () { if (window.confirm('Arrêter l’examen ? Tes réponses seront perdues.')) screens.home(); },
+    examQuit: function () { ask('Arrêter l’examen ? Tes réponses seront perdues.', function () { screens.home(); }); },
     examReview: function () { screens.examReview(); },
     examResultBack: function () { finishExamView(); },
     diploma: function () { screens.diploma(); },
-    print: function () { window.print(); },
+    print: function () { try { window.print(); } catch (e) { } },
     games: function () { screens.games(); },
     chronoIntro: function () { screens.chronoIntro(); },
     chronoStart: function () { clearTimers(); Voice.stop(); $app.innerHTML = ''; startChrono(); },
@@ -1005,10 +1005,13 @@
       screens.home();
     },
     reset: function () {
-      if (!window.confirm('Effacer toute la progression (points, étoiles, badges, permis) ?')) return;
-      P = defaults(); save();
-      screens.welcome();
-    }
+      ask('Effacer toute la progression (points, étoiles, badges, permis) ?', function () {
+        P = defaults(); save();
+        screens.welcome();
+      });
+    },
+    askYes: function () { var fn = askFn; closeAsk(); if (fn) fn(); },
+    askNo: function () { closeAsk(); }
   };
 
   function finishExamView() {
@@ -1024,6 +1027,22 @@
       '<button class="btn btn-big btn-go" data-action="examIntro">🔁 Repasser l’examen</button>' +
       '<button class="btn btn-ghost" data-action="home">🏠 Accueil</button></div>');
   }
+
+  /* Petite fenêtre de confirmation intégrée à la page */
+  var askFn = null;
+  function ask(msg, onYes) {
+    closeAsk();
+    askFn = onYes;
+    var el = document.createElement('div');
+    el.className = 'modal';
+    el.id = 'askModal';
+    el.innerHTML = '<div class="modal-box"><p class="big"></p><div class="nav-row">' +
+      '<button class="btn btn-ghost" data-action="askNo">Non</button>' +
+      '<button class="btn btn-danger" data-action="askYes">Oui</button></div></div>';
+    el.querySelector('p').textContent = msg;
+    document.body.appendChild(el);
+  }
+  function closeAsk() { var m = document.getElementById('askModal'); if (m) m.remove(); askFn = null; }
 
   function flash(text, ok) {
     var el = document.createElement('div');
